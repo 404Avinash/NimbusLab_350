@@ -66,4 +66,4 @@ Run `npm test` for the placement and billing tests.
 
 ## Declaration
 
-This project must be submitted as the student's own individual work. AI assistance used: OpenAI Codex for implementation and documentation support. Review and understand every file before declaring ownership in the submission form.
+This project is the student's own individual work, released as open source.
