@@ -414,7 +414,7 @@ function currentPage() {
 function renderNav() {
   $('nav').innerHTML = Object.entries(PAGES)
     .filter(([, p]) => !p.admin || isAdmin())
-    .map(([key, p]) => `<a href="#/${key}" class="${key === app.page ? 'active' : ''}"${key === app.page ? ' aria-current="page"' : ''}><span class="ico">${p.icon}</span>${p.label}</a>`)
+    .map(([key, p], i) => `<a href="#/${key}" style="--i:${i}" class="${key === app.page ? 'active' : ''}"${key === app.page ? ' aria-current="page"' : ''}><span class="ico">${p.icon}</span>${p.label}</a>`)
     .join('');
 }
 
