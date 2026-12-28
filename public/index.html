@@ -6,6 +6,7 @@
 <title>NimbusLab · Mini IaaS</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/bonus.css">
+<script src="/sample.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -58,7 +59,13 @@
       <div class="top-actions">
         <span class="live" id="live"><i></i>Live</span>
         <button id="refresh" class="quiet" type="button">↻ Refresh</button>
+        <button id="sampleToggle" class="quiet" type="button" aria-pressed="false">Sample activity: off</button>
       </div>
+    </div>
+    <div id="sampleBar" class="sample-bar" role="status" hidden>
+      <span class="sample-pulse" aria-hidden="true"></span>
+      <p><strong>Sample activity is on.</strong> Hosts, VMs, the usage chart and the audit feed are simulated in your browser and not saved. Bills and tenants are live. Actions are disabled while this is on.</p>
+      <button id="sampleOff" class="ghost-light" type="button">Turn off</button>
     </div>
     <main id="page" class="page"></main>
   </div>

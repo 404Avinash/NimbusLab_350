@@ -24,8 +24,10 @@ const heatColour = v => `rgba(167,139,250,${(0.06 + 0.94 * v).toFixed(3)})`;
 const app = {
   token: localStorage.getItem('nimbusToken'),
   user: null, mode: 'login', page: 'overview', data: null, bill: null, billTenant: null,
-  vmFilter: 'all', vmSearch: '', eventFilter: 'all', timer: null, enterTimer: null
+  vmFilter: 'all', vmSearch: '', eventFilter: 'all', timer: null, enterTimer: null,
+  sampleOn: false, sampleFleet: null, sampleTimer: null
 };
+const SAMPLE_BLOCK = 'Sample activity is on. Turn it off to change real resources.';
 
 /* ---------- API ---------- */
 async function api(path, options = {}) {
@@ -568,6 +570,7 @@ async function refresh({ silent = false } = {}) {
       api('/api/heatmap?hours=24'), api('/api/groups')
     ]);
     app.data = { hosts, vms, events, config, tenants, heatmap, groups };
+    if (app.sampleOn && app.sampleFleet) Object.assign(app.data, app.sampleFleet.snapshot());
     await loadBill();
     fillPage();
   } catch (error) {
@@ -575,6 +578,28 @@ async function refresh({ silent = false } = {}) {
     if (!silent) toast(error.message, true);
   } finally {
     $('live').classList.remove('busy');
+  }
+}
+
+/* ---------- Sample activity ---------- */
+function setSample(on) {
+  app.sampleOn = on;
+  localStorage.setItem('nimbusSample', on ? 'on' : 'off');
+  $('sampleToggle').textContent = `Sample activity: ${on ? 'on' : 'off'}`;
+  $('sampleToggle').setAttribute('aria-pressed', String(on));
+  $('sampleBar').hidden = !on;
+  clearInterval(app.sampleTimer);
+  app.sampleTimer = null;
+  if (on) {
+    if (!app.sampleFleet) app.sampleFleet = window.NimbusSample.create({ seed: 7 });
+    app.sampleTimer = setInterval(() => {
+      if (document.hidden || !app.sampleFleet) return;
+      Object.assign(app.data ?? {}, app.sampleFleet.tick());
+      fillPage();
+    }, 3500);
+    if (app.data) { Object.assign(app.data, app.sampleFleet.snapshot()); fillPage(); }
+  } else if (app.user) {
+    refresh({ silent: true });
   }
 }
 
@@ -669,12 +694,26 @@ $('authForm').onsubmit = async e => {
   } catch (error) { $('authError').textContent = error.message; }
 };
 
+$('sampleToggle').onclick = () => setSample(!app.sampleOn);
+$('sampleOff').onclick = () => setSample(false);
 $('logout').onclick = () => signOut();
 $('refresh').onclick = () => refresh();
 window.addEventListener('hashchange', () => { if (app.user) mountPage(); });
 
 // One set of delegated listeners serves every page, including ones re-mounted on navigation.
 const main = $('page');
+// While sample activity is on, the page only reads: filters, bill links and navigation still work.
+main.addEventListener('click', e => {
+  if (!app.sampleOn || !e.target.closest('button')) return;
+  if (e.target.closest('[data-chip],[data-ev],[data-bill]')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast(SAMPLE_BLOCK, true);
+}, true);
+main.addEventListener('submit', e => {
+  if (!app.sampleOn) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast(SAMPLE_BLOCK, true);
+}, true);
 main.addEventListener('click', e => {
   const policy = e.target.closest('[data-policy]');
   if (policy) return setPolicy(policy.dataset.policy);
@@ -752,6 +791,8 @@ main.addEventListener('submit', async e => {
 });
 
 async function boot() {
+  app.sampleOn = localStorage.getItem('nimbusSample') === 'on';
+  setSample(app.sampleOn);
   if (app.token) {
     try { app.user = await api('/api/me'); }
     catch { app.token = null; localStorage.removeItem('nimbusToken'); }
