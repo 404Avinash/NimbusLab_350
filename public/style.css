@@ -371,3 +371,20 @@ td.actions { white-space: normal; }
 .sample-pulse { width: 10px; height: 10px; border-radius: 50% 0; background: var(--sun); flex: none; animation: pulse 1.8s infinite; }
 .ghost-light { background: transparent; color: #4a4500; border: 1px solid #cfc46a; }
 .ghost-light:hover { background: #f3ecb4; }
+
+/* Placement flow (hero motion graphic) */
+.flow { margin: 26px 0 0; background: var(--paper); border: 1px solid var(--line); border-radius: 1.25rem 0; padding: 12px 14px; max-width: 560px; }
+.flow svg { width: 100%; height: auto; display: block; }
+.flow .fnode { fill: var(--paper); stroke: var(--line); stroke-width: 1.5; }
+.flow .fnode-main { fill: var(--ink); stroke: var(--ink); }
+.flow .ftext { font-size: 14px; font-weight: 700; fill: var(--ink); font-family: inherit; }
+.flow .fsub { font-size: 11px; fill: var(--muted); font-family: inherit; }
+.flow .fmain { fill: #fff; }
+.flow .fmain.fsub { fill: #b9cfe2; }
+.flow .lane { fill: none; stroke: #9fbfd9; stroke-width: 2; stroke-dasharray: 5 7; animation: laneFlow 1.2s linear infinite; }
+@keyframes laneFlow { to { stroke-dashoffset: -24; } }
+.flow .packet-lead { fill: var(--leaf); }
+.flow .packet-alt { fill: var(--sun); }
+.flow .track { fill: var(--sky); }
+.flow .load-fill { fill: var(--mint-deep); transform-box: fill-box; transform-origin: left center; animation: loadWave 6s ease-in-out infinite alternate; }
+@keyframes loadWave { from { transform: scaleX(.18); } to { transform: scaleX(.92); } }

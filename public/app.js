@@ -110,6 +110,41 @@ const tenantOptions = (tenants, selected) => tenants.map((t, i) =>
 const timelineItem = (e, i = 0) =>
   `<div class="tl-item rise" style="--d:${Math.min(i, 8) * 70}ms"><span class="dot k-${esc(e.kind)}"></span><div><strong>${esc(e.vm_name)}</strong> <span class="muted">${esc(KIND_LABEL[e.kind] || e.kind)}</span><small>${esc(when(e.at))}</small></div></div>`;
 
+/* Hero motion graphic: requests enter the scheduler and fan out to the four hosts. Decorative only. */
+function placementFlow() {
+  const rows = [8, 68, 128, 188];
+  const lanes = rows.map((y, i) => {
+    const cy = y + 22;
+    return `<path id="lane${i}" class="lane" d="M328 115 C372 115 372 ${cy} 418 ${cy}"/>`;
+  }).join('');
+  const packets = reduceMotion ? '' : [
+    `<circle class="packet-lead" cx="128" cy="115" r="5"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#inbound"/></animateMotion></circle>`,
+    ...rows.map((_, i) => `<circle class="${i % 2 ? 'packet-alt' : 'packet-lead'}" cx="328" cy="115" r="5"><animateMotion dur="2.6s" begin="${(i * 0.55).toFixed(2)}s" repeatCount="indefinite"><mpath href="#lane${i}"/></animateMotion></circle>`)
+  ].join('');
+  const hosts = rows.map((y, i) => `
+      <g class="fhost">
+        <rect class="fnode" x="418" y="${y}" width="134" height="44" rx="14"/>
+        <text class="ftext" x="432" y="${y + 19}">Host ${i + 1}</text>
+        <rect class="track" x="432" y="${y + 28}" width="106" height="6" rx="3"/>
+        <rect class="load-fill" x="432" y="${y + 28}" width="106" height="6" rx="3" style="animation-delay:${(-i * 1.3).toFixed(1)}s"/>
+      </g>`).join('');
+  return `
+    <figure class="flow" aria-label="Requests are placed on hosts by the scheduler">
+      <svg viewBox="0 0 560 230" role="img" focusable="false">
+        <path id="inbound" class="lane" d="M128 115 L196 115"/>
+        ${lanes}
+        <rect class="fnode fnode-main" x="8" y="88" width="120" height="54" rx="16"/>
+        <text class="ftext fmain" x="68" y="111" text-anchor="middle">Request</text>
+        <text class="fsub fmain" x="68" y="128" text-anchor="middle">create VM</text>
+        <rect class="fnode" x="196" y="74" width="132" height="82" rx="18"/>
+        <text class="ftext" x="262" y="106" text-anchor="middle">Placement</text>
+        <text class="fsub" x="262" y="124" text-anchor="middle">Best-Fit</text>
+        ${hosts}
+        ${packets}
+      </svg>
+    </figure>`;
+}
+
 /* Allocated vCPU over time, rebuilt from lifecycle events (start adds a VM's vCPU, stop or terminate removes it). */
 function usageSeries(events, vms) {
   const vcpu = new Map(vms.map(v => [Number(v.id), Number(v.vcpu)]));
@@ -208,6 +243,7 @@ const VIEWS = {
             <a class="btn primary" href="#/vms">Create a VM →</a>
             <a class="btn quiet" href="#/hosts">Inspect hosts</a>
           </div>
+          ${placementFlow()}
         </div>
         <div class="field" id="field"></div>
       </section>
