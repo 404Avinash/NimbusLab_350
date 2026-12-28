@@ -13,7 +13,11 @@ export async function initialize() {
       CREATE TABLE IF NOT EXISTS vms (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, tenant_id BIGINT NOT NULL REFERENCES tenants(id), vcpu INTEGER NOT NULL CHECK(vcpu > 0), ram_gb INTEGER NOT NULL CHECK(ram_gb > 0), image TEXT NOT NULL, host_id INTEGER REFERENCES hosts(id), status TEXT NOT NULL CHECK(status IN ('Running','Stopped','Terminated')), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
       CREATE TABLE IF NOT EXISTS events (id BIGSERIAL PRIMARY KEY, vm_id BIGINT NOT NULL REFERENCES vms(id), tenant_id BIGINT NOT NULL REFERENCES tenants(id), kind TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), detail JSONB NOT NULL DEFAULT '{}'::jsonb);
       CREATE INDEX IF NOT EXISTS events_tenant_vm_idx ON events(tenant_id,vm_id,at,id);
-      CREATE INDEX IF NOT EXISTS vms_host_status_idx ON vms(host_id,status);`);
+      CREATE INDEX IF NOT EXISTS vms_host_status_idx ON vms(host_id,status);
+      ALTER TABLE hosts ADD COLUMN IF NOT EXISTS powered_off BOOLEAN NOT NULL DEFAULT false;
+      ALTER TABLE vms ADD COLUMN IF NOT EXISTS cpu_percent INTEGER NOT NULL DEFAULT 0 CHECK(cpu_percent BETWEEN 0 AND 100);
+      ALTER TABLE vms ADD COLUMN IF NOT EXISTS group_id BIGINT;
+      CREATE TABLE IF NOT EXISTS scaling_groups (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, tenant_id BIGINT NOT NULL REFERENCES tenants(id), vcpu INTEGER NOT NULL CHECK(vcpu > 0), ram_gb INTEGER NOT NULL CHECK(ram_gb > 0), image TEXT NOT NULL, threshold INTEGER NOT NULL CHECK(threshold BETWEEN 1 AND 100), max_size INTEGER NOT NULL CHECK(max_size > 0), created_at TIMESTAMPTZ NOT NULL DEFAULT now());`);
     for (let id = 1; id <= config.hostCount; id++) await client.query('INSERT INTO hosts(id,name) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, `Host ${id}`]);
     await client.query('INSERT INTO settings(key,value) VALUES($1,$2) ON CONFLICT DO NOTHING', ['placement', config.defaultPlacement]);
   } finally { client.release(); }
