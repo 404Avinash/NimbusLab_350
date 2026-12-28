@@ -1,105 +1,81 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>NimbusLab · Mini IaaS</title>
-  <meta name="description" content="NimbusLab: a simulated IaaS console for placing lab VMs, managing their lifecycle and billing tenants.">
-  <link rel="stylesheet" href="/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NimbusLab · Mini IaaS</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/bonus.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="/"><span class="mark">☁</span><div><strong>NimbusLab</strong><small>Mini IaaS console</small></div></a>
-    <nav class="links">
-      <a href="/" class="on">Home</a>
-      <a href="/console.html">Console</a>
-      <a href="/api.html" class="hideSmall">API</a>
-    </nav>
-  </div>
-</header>
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<main>
-  <section class="hero wrap">
-    <canvas id="stars" aria-hidden="true"></canvas>
-    <div>
-      <p class="eyebrow">Cloud Lab · Problem 1</p>
-      <h1 id="headline">
-        <span class="word">Virtual</span> <span class="word">machines,</span> <span class="word">placed</span> <span class="word">and</span> <span class="word">billed.</span>
-      </h1>
-      <p class="lead">Request lab VMs, watch the scheduler pick a host, migrate running workloads, and see every rupee of usage come from the event log.</p>
-      <div class="cta">
-        <a class="btn primary" href="/console.html">Launch console →</a>
-        <a class="btn quiet" href="/api.html">Read the API</a>
-      </div>
-      <div class="orbit" aria-hidden="true">
-        <div class="ring c"></div>
-        <div class="ring"><span class="sat"></span></div>
-        <div class="ring b"><span class="sat"></span></div>
-        <div class="core"></div>
-      </div>
+<section id="authView" class="auth-view" hidden>
+  <div class="auth-card card rise">
+    <div class="auth-copy">
+      <p class="eyebrow">CLOUD LAB</p>
+      <h1>Infrastructure, <span class="grad">made visible.</span></h1>
+      <p>Request simulated virtual machines, watch placement decisions, and track usage in real time.</p>
+      <ul class="auth-points">
+        <li>Best-Fit or First-Fit placement</li>
+        <li>Event-based metering in INR</li>
+        <li>Live host capacity across four hosts</li>
+      </ul>
     </div>
-  </section>
-
-  <div class="ticker" aria-hidden="true">
-    <div>
-      <span>Best-Fit placement</span><span>Live migration</span><span>Tenant isolation</span><span>1.5× CPU overcommit</span><span>Event-based metering</span><span>Persistent Postgres state</span><span>Zero-cost deploy</span>
-      <span>Best-Fit placement</span><span>Live migration</span><span>Tenant isolation</span><span>1.5× CPU overcommit</span><span>Event-based metering</span><span>Persistent Postgres state</span><span>Zero-cost deploy</span>
+    <div class="auth-form">
+      <div class="seg wide" role="tablist">
+        <button id="loginTab" class="selected" type="button" role="tab">Log in</button>
+        <button id="registerTab" type="button" role="tab">Create tenant</button>
+      </div>
+      <form id="authForm" class="form">
+        <label>Email<input name="email" type="email" required placeholder="you@college.edu" autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required minlength="10" autocomplete="current-password"></label>
+        <label id="tenantField" hidden>Tenant name<input name="tenantName" placeholder="Python Lab"></label>
+        <button class="btn primary block" type="submit">Continue →</button>
+      </form>
+      <p id="authError" class="error" role="alert"></p>
     </div>
   </div>
+</section>
 
-  <section class="wrap">
-    <p class="eyebrow reveal">Live capacity model</p>
-    <h2 class="reveal">Four hosts. Ninety-six virtual cores.</h2>
-    <div class="stats">
-      <div class="card metric reveal"><small>PHYSICAL HOSTS</small><strong data-count="4">4</strong><span>16 cores · 32 GB each</span></div>
-      <div class="card metric reveal"><small>VIRTUAL vCPU</small><strong data-count="96">96</strong><span>1.5× overcommit per host</span></div>
-      <div class="card metric reveal"><small>PHYSICAL RAM</small><strong data-count="128">128</strong><span>GB, never overcommitted</span></div>
-      <div class="card metric reveal"><small>RATES</small><strong>₹3</strong><span>per vCPU-hour · ₹0.50 per GB-hour</span></div>
+<div id="appView" class="shell" hidden>
+  <header class="dash-head">
+    <div class="brand"><span class="mark">☁</span><div><strong>NimbusLab</strong><small>Mini IaaS</small></div></div>
+    <nav id="nav" class="nav" aria-label="Main"></nav>
+    <div class="side-foot">
+      <div id="whoami"></div>
+      <button id="logout" class="ghost" type="button">Log out</button>
     </div>
+  </header>
 
-    <h2 class="reveal" style="margin-top:3rem">How a VM gets its home</h2>
-    <div class="flow" style="margin-top:1.2rem">
-      <div class="step reveal"><div class="num">1</div><h3>Request</h3><p>Name, tenant, vCPU, RAM and an OS image.</p></div>
-      <div class="step reveal"><div class="num">2</div><h3>Place</h3><p>Best-Fit picks the tightest host that fits, or First-Fit on demand.</p></div>
-      <div class="step reveal"><div class="num">3</div><h3>Run</h3><p>Start, stop, or migrate while the event log records every move.</p></div>
-      <div class="step reveal"><div class="num">4</div><h3>Bill</h3><p>Charges count only the Running periods, never time since creation.</p></div>
-    </div>
-
-    <h2 class="reveal">Built for a lab, run like a cloud</h2>
-    <div class="features" style="margin-top:1.2rem">
-      <article class="card feature reveal">
-        <div class="icon">🖥️</div>
-        <h3>Host dashboard</h3>
-        <p>Physical capacity, virtual capacity after overcommit, and live used and free resources on every host.</p>
-      </article>
-      <article class="card feature reveal">
-        <div class="icon">🔀</div>
-        <h3>Live migration</h3>
-        <p>Admins move a running VM only when the target has room. Every move is written to the event log.</p>
-      </article>
-      <article class="card feature reveal">
-        <div class="icon">🧾</div>
-        <h3>Tenant billing</h3>
-        <p>Each tenant sees only its own VMs and bill. The admin sees everything, down to each running hour.</p>
-      </article>
-    </div>
-
-    <div class="card reveal" style="text-align:center;padding:2.5rem">
-      <p class="eyebrow">Ready when you are</p>
-      <h2>Create your first lab VM in under a minute.</h2>
-      <p>Register a tenant, pick an image from the catalogue, and watch the placement decision appear in the event log.</p>
-      <div class="cta" style="opacity:1;animation:none;margin-top:1.4rem">
-        <a class="btn primary" href="/console.html">Open the console →</a>
+  <div class="content">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <p id="pageSub"></p>
+      </div>
+      <div class="top-actions">
+        <span class="live" id="live"><i></i>Live</span>
+        <button id="refresh" class="quiet" type="button">↻ Refresh</button>
       </div>
     </div>
-  </section>
-</main>
+    <main id="page" class="page"></main>
+  </div>
+</div>
 
-<footer>
-  <div class="wrap">NimbusLab · Simulated IaaS for the ABES Engineering College Cloud Hackathon 2026, Problem 1. No real money is charged. <a href="/api.html">API reference</a></div>
-</footer>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
-<script src="/home.js"></script>
+<dialog id="modal" class="modal">
+  <form method="dialog" id="modalForm">
+    <h2 id="modalTitle"></h2>
+    <p id="modalBody"></p>
+    <select id="modalSelect" hidden></select>
+    <div class="modal-actions">
+      <button value="cancel" class="quiet" type="submit">Cancel</button>
+      <button id="modalOk" value="ok" class="primary" type="submit">OK</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>
