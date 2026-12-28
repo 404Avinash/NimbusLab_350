@@ -1,8 +1,80 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NimbusLab · Mini IaaS</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="brand"><span class="mark">☁</span><div><strong>NimbusLab</strong><small>Mini IaaS console</small></div></div><div id="identity"></div></header>
-<main><section id="auth" class="auth card"><div><p class="eyebrow">CLOUD LAB</p><h1>Infrastructure, made visible.</h1><p>Request simulated virtual machines, watch placement decisions, and track usage in real time.</p></div><div><div class="tabs"><button id="loginTab" class="selected">Log in</button><button id="registerTab">Create tenant</button></div><form id="authForm"><label>Email<input name="email" type="email" required placeholder="you@college.edu"></label><label>Password<input name="password" type="password" required minlength="10"></label><label id="tenantField" hidden>Tenant name<input name="tenantName" placeholder="Python Lab"></label><button class="primary" type="submit">Continue →</button></form><p id="authError" class="error"></p></div></section>
-<section id="app" hidden><div class="heading"><div><p class="eyebrow">CONTROL PLANE</p><h1>Overview</h1><p id="subtitle">Manage virtual resources across four physical hosts.</p></div><button id="refresh" class="quiet">↻ Refresh</button></div><p id="notice" class="notice" hidden></p>
-<div class="stats"><div class="card metric"><small>PHYSICAL HOSTS</small><strong id="hostCount">4</strong><span>16 cores · 32 GB each</span></div><div class="card metric"><small>RUNNING VMS</small><strong id="vmCount">0</strong><span>Across all hosts</span></div><div class="card metric"><small>ALLOCATED VCPU</small><strong id="cpuCount">0</strong><span>of 96 available</span></div><div class="card metric"><small>YOUR BILL</small><strong id="billTotal">₹0.00</strong><span>From running periods</span></div></div>
-<div class="grid"><section class="card"><div class="sectionHead"><div><p class="eyebrow">RESOURCE POOL</p><h2>Hosts</h2></div><div id="policyBox" hidden><select id="policy"><option value="best-fit">Best-Fit</option><option value="first-fit">First-Fit</option></select></div></div><div id="hosts" class="hosts"></div></section><section class="card"><p class="eyebrow">ON-DEMAND SERVICE</p><h2>Create a VM</h2><form id="vmForm" class="form"><label>VM name<input name="name" required maxlength="80" placeholder="lab-server-01"></label><label id="tenantSelectBox" hidden>Tenant<select name="tenantId" id="tenantSelect"></select></label><div class="pair"><label>vCPU<input name="vcpu" type="number" min="1" step="1" value="2" required></label><label>RAM (GB)<input name="ramGb" type="number" min="1" step="1" value="4" required></label></div><label>OS image<select name="image" id="imageSelect"></select></label><button class="primary" type="submit">Create VM →</button></form></section></div>
-<section class="card tableCard"><div class="sectionHead"><div><p class="eyebrow">VIRTUAL MACHINES</p><h2>Fleet</h2></div><span id="vmSummary"></span></div><div class="scroll"><table><thead><tr><th>NAME / IMAGE</th><th>TENANT</th><th>SIZE</th><th>HOST</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="vms"></tbody></table></div></section>
-<div class="grid lower"><section class="card"><p class="eyebrow">MEASURED SERVICE</p><h2>Billing</h2><label id="billTenantBox" hidden>Tenant<select id="billTenant"></select></label><div id="bill"></div></section><section class="card"><p class="eyebrow">AUDIT TRAIL</p><h2>Recent events</h2><div id="events"></div></section></div></section></main><script src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NimbusLab · Mini IaaS</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<section id="authView" class="auth-view" hidden>
+  <div class="auth-card card rise">
+    <div class="auth-copy">
+      <p class="eyebrow">CLOUD LAB</p>
+      <h1>Infrastructure, <span class="grad">made visible.</span></h1>
+      <p>Request simulated virtual machines, watch placement decisions, and track usage in real time.</p>
+      <ul class="auth-points">
+        <li>Best-Fit or First-Fit placement</li>
+        <li>Event-based metering in INR</li>
+        <li>Live host capacity across four hosts</li>
+      </ul>
+    </div>
+    <div class="auth-form">
+      <div class="seg wide" role="tablist">
+        <button id="loginTab" class="selected" type="button" role="tab">Log in</button>
+        <button id="registerTab" type="button" role="tab">Create tenant</button>
+      </div>
+      <form id="authForm" class="form">
+        <label>Email<input name="email" type="email" required placeholder="you@college.edu" autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required minlength="10" autocomplete="current-password"></label>
+        <label id="tenantField" hidden>Tenant name<input name="tenantName" placeholder="Python Lab"></label>
+        <button class="btn primary block" type="submit">Continue →</button>
+      </form>
+      <p id="authError" class="error" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<div id="appView" class="shell" hidden>
+  <aside class="side">
+    <div class="brand"><span class="mark">☁</span><div><strong>NimbusLab</strong><small>Mini IaaS</small></div></div>
+    <nav id="nav" class="nav" aria-label="Main"></nav>
+    <div class="side-foot">
+      <div id="whoami"></div>
+      <button id="logout" class="ghost" type="button">Log out</button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <p id="pageSub"></p>
+      </div>
+      <div class="top-actions">
+        <span class="live" id="live"><i></i>Live</span>
+        <button id="refresh" class="quiet" type="button">↻ Refresh</button>
+      </div>
+    </header>
+    <main id="page" class="page"></main>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<dialog id="modal" class="modal">
+  <form method="dialog" id="modalForm">
+    <h2 id="modalTitle"></h2>
+    <p id="modalBody"></p>
+    <select id="modalSelect" hidden></select>
+    <div class="modal-actions">
+      <button value="cancel" class="quiet" type="submit">Cancel</button>
+      <button id="modalOk" value="ok" class="primary" type="submit">OK</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
