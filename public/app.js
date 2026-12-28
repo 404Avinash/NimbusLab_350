@@ -110,7 +110,7 @@ const rack = h => `<div class="rack"><div class="rack-head"><strong>${esc(h.name
 const hostCard = (h, i) => `
   <article class="card host-card rise" style="--d:${i * 90}ms">
     <div class="row-between">
-      <div><p class="eyebrow">HOST ${h.id}</p><h3>${esc(h.name)}</h3></div>
+      <div><p class="eyebrow">PHYSICAL HOST</p><h3>${esc(h.name)}</h3></div>
       <span class="tag">${h.runningVms} running</span>
     </div>
     <div class="rings">
