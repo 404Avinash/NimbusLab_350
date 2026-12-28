@@ -3,6 +3,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const clock = at => new Date(at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 const when = at => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const clamp = n => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
 const isAdmin = () => app.user?.role === 'admin';
@@ -23,8 +24,10 @@ const heatColour = v => `rgba(167,139,250,${(0.06 + 0.94 * v).toFixed(3)})`;
 const app = {
   token: localStorage.getItem('nimbusToken'),
   user: null, mode: 'login', page: 'overview', data: null, bill: null, billTenant: null,
-  vmFilter: 'all', vmSearch: '', eventFilter: 'all', timer: null, enterTimer: null
+  vmFilter: 'all', vmSearch: '', eventFilter: 'all', timer: null, enterTimer: null,
+  sampleOn: false, sampleFleet: null, sampleTimer: null
 };
+const SAMPLE_BLOCK = 'Sample activity is on. Turn it off to change real resources.';
 
 /* ---------- API ---------- */
 async function api(path, options = {}) {
@@ -107,6 +110,87 @@ const tenantOptions = (tenants, selected) => tenants.map((t, i) =>
 const timelineItem = (e, i = 0) =>
   `<div class="tl-item rise" style="--d:${Math.min(i, 8) * 70}ms"><span class="dot k-${esc(e.kind)}"></span><div><strong>${esc(e.vm_name)}</strong> <span class="muted">${esc(KIND_LABEL[e.kind] || e.kind)}</span><small>${esc(when(e.at))}</small></div></div>`;
 
+/* Hero motion graphic: requests enter the scheduler and fan out to the four hosts. Decorative only. */
+function placementFlow() {
+  const rows = [8, 68, 128, 188];
+  const lanes = rows.map((y, i) => {
+    const cy = y + 22;
+    return `<path id="lane${i}" class="lane" d="M328 115 C372 115 372 ${cy} 418 ${cy}"/>`;
+  }).join('');
+  const packets = reduceMotion ? '' : [
+    `<circle class="packet-lead" cx="128" cy="115" r="5"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#inbound"/></animateMotion></circle>`,
+    ...rows.map((_, i) => `<circle class="${i % 2 ? 'packet-alt' : 'packet-lead'}" cx="328" cy="115" r="5"><animateMotion dur="2.6s" begin="${(i * 0.55).toFixed(2)}s" repeatCount="indefinite"><mpath href="#lane${i}"/></animateMotion></circle>`)
+  ].join('');
+  const hosts = rows.map((y, i) => `
+      <g class="fhost">
+        <rect class="fnode" x="418" y="${y}" width="134" height="44" rx="14"/>
+        <text class="ftext" x="432" y="${y + 19}">Host ${i + 1}</text>
+        <rect class="track" x="432" y="${y + 28}" width="106" height="6" rx="3"/>
+        <rect class="load-fill" x="432" y="${y + 28}" width="106" height="6" rx="3" style="animation-delay:${(-i * 1.3).toFixed(1)}s"/>
+      </g>`).join('');
+  return `
+    <figure class="flow" aria-label="Requests are placed on hosts by the scheduler">
+      <svg viewBox="0 0 560 230" role="img" focusable="false">
+        <path id="inbound" class="lane" d="M128 115 L196 115"/>
+        ${lanes}
+        <rect class="fnode fnode-main" x="8" y="88" width="120" height="54" rx="16"/>
+        <text class="ftext fmain" x="68" y="111" text-anchor="middle">Request</text>
+        <text class="fsub fmain" x="68" y="128" text-anchor="middle">create VM</text>
+        <rect class="fnode" x="196" y="74" width="132" height="82" rx="18"/>
+        <text class="ftext" x="262" y="106" text-anchor="middle">Placement</text>
+        <text class="fsub" x="262" y="124" text-anchor="middle">Best-Fit</text>
+        ${hosts}
+        ${packets}
+      </svg>
+    </figure>`;
+}
+
+/* Allocated vCPU over time, rebuilt from lifecycle events (start adds a VM's vCPU, stop or terminate removes it). */
+function usageSeries(events, vms) {
+  const vcpu = new Map(vms.map(v => [Number(v.id), Number(v.vcpu)]));
+  const running = new Map();
+  const points = [];
+  const sorted = [...events].sort((a, b) => new Date(a.at) - new Date(b.at));
+  for (const e of sorted) {
+    const id = Number(e.vm_id);
+    if (e.kind === 'started') running.set(id, vcpu.get(id) ?? 0);
+    else if (e.kind === 'stopped' || e.kind === 'terminated') running.delete(id);
+    points.push({ t: new Date(e.at).getTime(), v: [...running.values()].reduce((n, x) => n + x, 0) });
+  }
+  return points;
+}
+
+function usageChart(events, vms, capacity) {
+  const points = usageSeries(events, vms);
+  if (points.length < 2 || !capacity) return '<p class="muted">The usage curve appears after the first VM starts.</p>';
+  const W = 640, H = 230, padL = 46, padR = 14, padT = 14, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const now = Date.now(), t0 = points[0].t, span = Math.max(1, now - t0);
+  const x = t => padL + ((t - t0) / span) * innerW;
+  const y = v => padT + innerH - (Math.min(v, capacity) / capacity) * innerH;
+  const steps = points.map(p => ({ x: x(p.t), y: y(p.v) }));
+  const last = steps[steps.length - 1];
+  steps.push({ x: x(now), y: last.y });
+  const trace = steps.map((p, i) => i === 0 ? `M${p.x.toFixed(1)} ${p.y.toFixed(1)}` : `H${p.x.toFixed(1)} V${p.y.toFixed(1)}`).join(' ');
+  const area = `${trace} V${padT + innerH} H${steps[0].x.toFixed(1)} Z`;
+  const grid = [0, 0.25, 0.5, 0.75, 1].map(f => {
+    const gy = y(capacity * f).toFixed(1);
+    return `<line class="grid-line" x1="${padL}" x2="${W - padR}" y1="${gy}" y2="${gy}"/><text class="axis" x="${padL - 8}" y="${gy}" text-anchor="end" dominant-baseline="middle">${Math.round(capacity * f)}</text>`;
+  }).join('');
+  const lx = last.x.toFixed(1), ly = last.y.toFixed(1);
+  return `
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Allocated vCPU over time, now ${points[points.length - 1].v} of ${capacity}">
+      <defs><linearGradient id="usageFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b4f8a" stop-opacity=".22"/><stop offset="1" stop-color="#0b4f8a" stop-opacity="0"/></linearGradient></defs>
+      ${grid}
+      <path class="area" d="${area}" fill="url(#usageFill)"/>
+      <path class="trace" pathLength="1" d="${trace}"/>
+      <circle class="now-ring" cx="${lx}" cy="${ly}" r="6"/>
+      <circle class="now" cx="${lx}" cy="${ly}" r="5"/>
+      <text class="axis" x="${padL}" y="${H - 8}">${esc(clock(t0))}</text>
+      <text class="axis" x="${W - padR}" y="${H - 8}" text-anchor="end">now</text>
+    </svg>`;
+}
+
 const rack = h => `<div class="rack"><div class="rack-head"><strong>${esc(h.name)}</strong><span>${h.runningVms} running</span></div>${cells('cpu', h.virtualCores, h.usedCpu)}${cells('ram', h.ramGb, h.usedRam)}</div>`;
 
 const hostCard = (h, i) => `
@@ -159,6 +243,7 @@ const VIEWS = {
             <a class="btn primary" href="#/vms">Create a VM →</a>
             <a class="btn quiet" href="#/hosts">Inspect hosts</a>
           </div>
+          ${placementFlow()}
         </div>
         <div class="field" id="field"></div>
       </section>
@@ -170,8 +255,14 @@ const VIEWS = {
       </section>
       <div class="ticker" aria-label="Recent events"><div class="ticker-track" id="ticker"></div></div>
       <div class="grid-2">
-        <section class="card rise" style="--d:200ms"><p class="eyebrow">RESOURCE POOL</p><h2>Host load</h2><div id="ovHostList" class="mini-list"></div></section>
-        <section class="card rise" style="--d:280ms"><p class="eyebrow">AUDIT TRAIL</p><h2>Latest activity</h2><div id="ovEvents" class="timeline"></div></section>
+        <div class="stack">
+          <section class="card rise chart-card" style="--d:200ms">
+            <div class="row-between"><div><p class="eyebrow">USAGE</p><h2>Allocated vCPU over time</h2></div><span class="tag" id="ovUse"></span></div>
+            <div id="ovChart"></div>
+          </section>
+          <section class="card rise" style="--d:260ms"><p class="eyebrow">RESOURCE POOL</p><h2>Host load</h2><div id="ovHostList" class="mini-list"></div></section>
+        </div>
+        <section class="card rise" style="--d:320ms"><p class="eyebrow">AUDIT TRAIL</p><h2>Latest activity</h2><div id="ovEvents" class="timeline"></div></section>
       </div>`,
     fill() {
       const { hosts, vms, events, tenants } = app.data;
@@ -210,6 +301,9 @@ const VIEWS = {
       settleMeters($('ovHostList'));
 
       $('ovEvents').innerHTML = events.length ? events.slice(0, 6).map(timelineItem).join('') : '<p class="muted">No events yet.</p>';
+
+      $('ovUse').textContent = `${used} of ${total} vCPU`;
+      $('ovChart').innerHTML = usageChart(events, vms, total);
     }
   },
 
@@ -512,6 +606,7 @@ async function refresh({ silent = false } = {}) {
       api('/api/heatmap?hours=24'), api('/api/groups')
     ]);
     app.data = { hosts, vms, events, config, tenants, heatmap, groups };
+    if (app.sampleOn && app.sampleFleet) Object.assign(app.data, app.sampleFleet.snapshot());
     await loadBill();
     fillPage();
   } catch (error) {
@@ -519,6 +614,28 @@ async function refresh({ silent = false } = {}) {
     if (!silent) toast(error.message, true);
   } finally {
     $('live').classList.remove('busy');
+  }
+}
+
+/* ---------- Sample activity ---------- */
+function setSample(on) {
+  app.sampleOn = on;
+  localStorage.setItem('nimbusSample', on ? 'on' : 'off');
+  $('sampleToggle').textContent = `Sample activity: ${on ? 'on' : 'off'}`;
+  $('sampleToggle').setAttribute('aria-pressed', String(on));
+  $('sampleBar').hidden = !on;
+  clearInterval(app.sampleTimer);
+  app.sampleTimer = null;
+  if (on) {
+    if (!app.sampleFleet) app.sampleFleet = window.NimbusSample.create({ seed: 7 });
+    app.sampleTimer = setInterval(() => {
+      if (document.hidden || !app.sampleFleet) return;
+      Object.assign(app.data ?? {}, app.sampleFleet.tick());
+      fillPage();
+    }, 3500);
+    if (app.data) { Object.assign(app.data, app.sampleFleet.snapshot()); fillPage(); }
+  } else if (app.user) {
+    refresh({ silent: true });
   }
 }
 
@@ -613,12 +730,26 @@ $('authForm').onsubmit = async e => {
   } catch (error) { $('authError').textContent = error.message; }
 };
 
+$('sampleToggle').onclick = () => setSample(!app.sampleOn);
+$('sampleOff').onclick = () => setSample(false);
 $('logout').onclick = () => signOut();
 $('refresh').onclick = () => refresh();
 window.addEventListener('hashchange', () => { if (app.user) mountPage(); });
 
 // One set of delegated listeners serves every page, including ones re-mounted on navigation.
 const main = $('page');
+// While sample activity is on, the page only reads: filters, bill links and navigation still work.
+main.addEventListener('click', e => {
+  if (!app.sampleOn || !e.target.closest('button')) return;
+  if (e.target.closest('[data-chip],[data-ev],[data-bill]')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast(SAMPLE_BLOCK, true);
+}, true);
+main.addEventListener('submit', e => {
+  if (!app.sampleOn) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast(SAMPLE_BLOCK, true);
+}, true);
 main.addEventListener('click', e => {
   const policy = e.target.closest('[data-policy]');
   if (policy) return setPolicy(policy.dataset.policy);
@@ -696,6 +827,8 @@ main.addEventListener('submit', async e => {
 });
 
 async function boot() {
+  app.sampleOn = localStorage.getItem('nimbusSample') === 'on';
+  setSample(app.sampleOn);
   if (app.token) {
     try { app.user = await api('/api/me'); }
     catch { app.token = null; localStorage.removeItem('nimbusToken'); }
