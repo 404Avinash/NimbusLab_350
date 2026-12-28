@@ -10,13 +10,15 @@ const isAdmin = () => app.user?.role === 'admin';
 const PAGES = {
   overview: { label: 'Overview', icon: '◎', sub: 'Live capacity and recent activity' },
   hosts: { label: 'Hosts', icon: '▦', sub: 'Capacity and placement across the four physical hosts' },
+  insights: { label: 'Insights', icon: '✦', sub: 'Heatmap, consolidation and auto-scaling groups' },
   vms: { label: 'Virtual machines', icon: '◧', sub: 'Provision, start, stop and move workloads' },
   tenants: { label: 'Tenants', icon: '◉', sub: 'Every tenant on the platform', admin: true },
   metering: { label: 'Metering', icon: '₹', sub: 'Event-based bills from running periods' },
   events: { label: 'Audit trail', icon: '≡', sub: 'Lifecycle events, newest first' }
 };
 const KIND_LABEL = { started: 'Started', stopped: 'Stopped', terminated: 'Terminated', migrated: 'Migrated' };
-const ACTION_DONE = { start: 'started', stop: 'stopped', terminate: 'terminated', migrate: 'migrated' };
+const ACTION_DONE = { start: 'started', stop: 'stopped', terminate: 'terminated', migrate: 'migrated', load: 'load set' };
+const heatColour = v => `rgba(167,139,250,${(0.06 + 0.94 * v).toFixed(3)})`;
 
 const app = {
   token: localStorage.getItem('nimbusToken'),
@@ -127,6 +129,7 @@ const actionsFor = v => {
   let out = '';
   if (v.status === 'Running') {
     out += button('stop', 'Stop');
+    out += button('load', `Load ${v.cpu_percent ?? 0}%`);
     if (isAdmin()) out += button('migrate', 'Migrate');
   } else if (v.status === 'Stopped') {
     out += button('start', 'Start');
@@ -210,6 +213,56 @@ const VIEWS = {
     }
   },
 
+  insights: {
+    html: () => `
+      <section class="card toolbar rise">
+        <div>
+          <p class="eyebrow">BONUS · CONSOLIDATION</p>
+          <h2>Pack VMs, power off empty hosts</h2>
+          <p>Moves VMs from the least-loaded hosts onto hosts that already run work, then powers off the rest.</p>
+        </div>
+        <div id="consolidateControl"></div>
+      </section>
+      <section class="card rise">
+        <p class="eyebrow">BONUS · UTILISATION</p>
+        <h2>Heatmap, last 24 hours</h2>
+        <p>Each cell is the share of a host's vCPU capacity used that hour, rebuilt from the event log.</p>
+        <div id="heatmap" class="heatmap"></div>
+      </section>
+      <section class="card rise">
+        <p class="eyebrow">BONUS · AUTO-SCALING</p>
+        <h2>Scaling groups</h2>
+        <div class="insight-grid">
+          <form id="groupForm" class="form-stack">
+            <label>Group name<input name="name" required maxlength="60" placeholder="web-tier"></label>
+            <div class="pair">
+              <label>vCPU per VM<input name="vcpu" type="number" min="1" step="1" value="2" required></label>
+              <label>RAM per VM (GB)<input name="ramGb" type="number" min="1" step="1" value="4" required></label>
+            </div>
+            <div class="pair">
+              <label>Scale out above avg CPU %<input name="threshold" type="number" min="1" max="100" step="1" value="70" required></label>
+              <label>Max VMs<input name="maxSize" type="number" min="1" max="20" step="1" value="3" required></label>
+            </div>
+            <label>OS image<select name="image" id="groupImage"></select></label>
+            <div id="groupTenantBox"></div>
+            <button class="btn primary" type="submit">Create group →</button>
+          </form>
+          <div id="groups" class="group-list"></div>
+        </div>
+      </section>`,
+    fill() {
+      const { heatmap, groups, config, tenants } = app.data;
+      $('consolidateControl').innerHTML = isAdmin()
+        ? '<button class="btn primary" type="button" data-consolidate>Consolidate hosts</button>'
+        : '<p>Only admins can consolidate hosts.</p>';
+      $('heatmap').innerHTML = renderHeatmap(heatmap);
+      if (!$('groupImage').options.length) $('groupImage').innerHTML = config.images.map(i => `<option>${esc(i)}</option>`).join('');
+      $('groupTenantBox').innerHTML = isAdmin() ? `<label>Tenant<select name="tenantId">${tenantOptions(tenants)}</select></label>` : '';
+      $('groups').innerHTML = groups.length
+        ? groups.map(g => `<div class="group-card"><div><strong>${esc(g.name)}</strong><small>${g.vcpu} vCPU · ${g.ram_gb} GB per VM · scale out above ${g.threshold}% CPU</small><small>${g.running} of ${g.max_size} VMs running</small></div><button class="btn quiet" type="button" data-group-eval="${g.id}">Evaluate now</button></div>`).join('')
+        : '<p>No groups yet. A group starts with one VM from its template.</p>';
+    }
+  },
   hosts: {
     html: () => `
       <section class="card toolbar rise">
@@ -453,11 +506,12 @@ async function refresh({ silent = false } = {}) {
   if (!app.user) return;
   $('live').classList.add('busy');
   try {
-    const [hosts, vms, events, config, tenants] = await Promise.all([
+    const [hosts, vms, events, config, tenants, heatmap, groups] = await Promise.all([
       api('/api/hosts'), api('/api/vms'), api('/api/events'), api('/api/config'),
-      isAdmin() ? api('/api/tenants') : Promise.resolve([])
+      isAdmin() ? api('/api/tenants') : Promise.resolve([]),
+      api('/api/heatmap?hours=24'), api('/api/groups')
     ]);
-    app.data = { hosts, vms, events, config, tenants };
+    app.data = { hosts, vms, events, config, tenants, heatmap, groups };
     await loadBill();
     fillPage();
   } catch (error) {
@@ -512,6 +566,11 @@ async function vmAction(id, action) {
   if (action === 'terminate') {
     const ok = await ask({ title: `Terminate ${name}?`, body: 'A terminated VM cannot be started again. Billing for it stops at this moment.', ok: 'Terminate', danger: true });
     if (!ok) return;
+  }
+  if (action === 'load') {
+    const pct = window.prompt(`CPU load for ${name}, 0 to 100 %`, String(vm?.cpu_percent ?? 0));
+    if (pct === null) return;
+    body.cpuPercent = Number(pct);
   }
   if (action === 'migrate') {
     const options = app.data.hosts.map(h => ({
@@ -592,6 +651,48 @@ main.addEventListener('change', async e => {
   if (e.target.id !== 'billTenant') return;
   app.billTenant = Number(e.target.value);
   try { await loadBill(); fillPage(); } catch (error) { toast(error.message, true); }
+});
+
+/* ---------- Bonus: heatmap, consolidation, scaling groups ---------- */
+function renderHeatmap(map) {
+  if (!map || !map.rows.length) return '<p>No hosts yet.</p>';
+  const label = i => new Date(map.hours[i]).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const header = map.hours.map((_, i) => `<th>${i % 3 === 0 ? label(i) : ''}</th>`).join('');
+  const body = map.rows.map(r => `<tr><th class="heat-host">${esc(r.name)}</th>${r.cells.map((v, i) => `<td class="heat-cell" style="background:${heatColour(clamp(v))}" title="${esc(r.name)} · ${label(i)} · ${Math.round(v * 100)}%"></td>`).join('')}</tr>`).join('');
+  return `<div class="heat-scroll"><table class="heat-table"><thead><tr><th></th>${header}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+async function consolidateHosts() {
+  try {
+    const preview = await api('/api/consolidate', { method: 'POST', body: JSON.stringify({ dryRun: true }) });
+    if (!preview.moves.length && !preview.poweredOffHostIds.length) return toast('Nothing to consolidate');
+    const ok = await ask({ title: 'Consolidate hosts?', body: `Move ${preview.moves.length} VM(s) and power off ${preview.poweredOffHostIds.length} empty host(s). Estimated saving: ${preview.savedWatts} W.`, ok: 'Consolidate' });
+    if (!ok) return;
+    const done = await api('/api/consolidate', { method: 'POST', body: JSON.stringify({}) });
+    toast(`Moved ${done.moves.length} VM(s); ${done.poweredOffHostIds.length} host(s) powered off`);
+    await refresh();
+  } catch (error) { toast(error.message, true); }
+}
+main.addEventListener('click', async e => {
+  if (e.target.closest('[data-consolidate]')) return consolidateHosts();
+  const evaluate = e.target.closest('[data-group-eval]');
+  if (!evaluate) return;
+  try {
+    const result = await api(`/api/groups/${evaluate.dataset.groupEval}/evaluate`, { method: 'POST' });
+    if (result.decision.action === 'scale-out') toast(`Scaled out: added ${result.vm.name}`);
+    else toast(`No scale-out: ${result.decision.reason}`, true);
+    await refresh();
+  } catch (error) { toast(error.message, true); }
+});
+main.addEventListener('submit', async e => {
+  if (e.target.id !== 'groupForm') return;
+  e.preventDefault();
+  const values = Object.fromEntries(new FormData(e.target));
+  try {
+    await api('/api/groups', { method: 'POST', body: JSON.stringify(values) });
+    e.target.reset();
+    toast('Group created with its first VM');
+    await refresh();
+  } catch (error) { toast(error.message, true); }
 });
 
 async function boot() {

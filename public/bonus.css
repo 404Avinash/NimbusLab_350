@@ -1,0 +1,15 @@
+/* Bonus panels: heatmap, consolidation and scaling groups. */
+.insight-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem;align-items:start;margin-top:1rem}
+.form-stack{display:grid;gap:.2rem}
+.form-stack .btn{justify-self:start;margin-top:.4rem}
+.group-list{display:grid;gap:.8rem}
+.group-card{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem;border:1px solid var(--line);border-radius:14px;background:#050918aa}
+.group-card small{display:block;color:var(--muted);font-size:.82rem}
+.heatmap{margin-top:1rem}
+.heat-scroll{overflow:auto}
+.heat-table{border-collapse:separate;border-spacing:3px;min-width:0;width:100%}
+.heat-table th,.heat-table td{padding:0;border:0;font-size:.62rem;color:var(--muted);text-align:left;font-weight:600;white-space:nowrap}
+.heat-host{padding-right:.6rem!important;color:var(--ink)!important;font-size:.8rem!important}
+.heat-cell{height:26px;min-width:22px;border-radius:6px;border:1px solid #070b1a;transition:transform .2s}
+.heat-cell:hover{transform:scale(1.15)}
+@media (max-width:900px){.insight-grid{grid-template-columns:1fr}}
