@@ -68,6 +68,12 @@ All `/api` endpoints except registration and login require `Authorization: Beare
 - **Auto-scaling group.** Create a group with a CPU threshold and a maximum size. The average CPU of its running VMs comes from each VM's simulated load (set with `action: "load"`). Pressing Evaluate, or posting to `/api/groups/:id/evaluate` from any timer, adds one VM when the average is above the threshold. Scale-in is not implemented.
 - **AI bonus** is not implemented.
 
+## Demo data and live activity
+
+`npm run seed:demo` adds three demo tenants (`demo-python@nimbuslab.dev`, `demo-cloud@nimbuslab.dev`, `demo-group7@nimbuslab.dev`) with running and stopped VMs, 24 hours of lifecycle and migration events, per-VM CPU load, and an auto-scaling group. The demo logins use the password in `DEMO_PASSWORD`. Set `DEMO_PASSWORD` in your shell; the script refuses to run without it, and it does nothing if the demo tenants already exist.
+
+`npm run simulate` drives the public API with random, valid actions against the demo tenants, so the event trail, billing and heatmap keep changing while the console is open. It needs `SIM_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `DEMO_PASSWORD`, and `SIM_INTERVAL_MS` is optional (default 15000). Stop it with Ctrl+C.
+
 Run `npm test` for the placement and billing tests.
 
 ## Important links
