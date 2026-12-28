@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Console · NimbusLab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">☁</span><div><strong>NimbusLab</strong><small>Mini IaaS console</small></div></a>
+    <nav class="links">
+      <a href="/">Home</a>
+      <a href="/console.html" class="on">Console</a>
+      <a href="/api.html" class="hideSmall">API</a>
+      <span id="identity"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Sign in / create tenant -->
+  <section id="auth" class="auth card">
+    <div>
+      <p class="eyebrow">Cloud Lab</p>
+      <h1>Infrastructure, made visible.</h1>
+      <p>Request simulated virtual machines, watch placement decisions, and track usage as it happens.</p>
+    </div>
+    <div>
+      <div class="tabs">
+        <button id="loginTab" class="selected" type="button">Log in</button>
+        <button id="registerTab" type="button">Create tenant</button>
+      </div>
+      <form id="authForm" class="form">
+        <label>Email<input name="email" type="email" required placeholder="you@college.edu"></label>
+        <label>Password<input name="password" type="password" required minlength="10"></label>
+        <label id="tenantField" hidden>Tenant name<input name="tenantName" placeholder="Python Lab"></label>
+        <button class="primary" type="submit">Continue →</button>
+      </form>
+      <p id="authError" class="error"></p>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="app" hidden>
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Control plane</p>
+        <h1>Overview</h1>
+        <p id="subtitle">Manage virtual resources across four physical hosts.</p>
+      </div>
+      <button id="refresh" class="quiet" type="button">↻ Refresh</button>
+    </div>
+
+    <div class="stats">
+      <div class="card metric"><small>PHYSICAL HOSTS</small><strong id="hostCount">4</strong><span>16 cores · 32 GB each</span></div>
+      <div class="card metric"><small>RUNNING VMS</small><strong id="vmCount">0</strong><span>Across all hosts</span></div>
+      <div class="card metric"><small>ALLOCATED vCPU</small><strong id="cpuCount">0</strong><span>of 96 available</span></div>
+      <div class="card metric"><small>YOUR BILL</small><strong id="billTotal">₹0.00</strong><span>From running periods</span></div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="sectionHead">
+          <div><p class="eyebrow">Resource pool</p><h2>Hosts</h2></div>
+          <div id="policyBox" hidden>
+            <select id="policy" aria-label="Placement policy">
+              <option value="best-fit">Best-Fit</option>
+              <option value="first-fit">First-Fit</option>
+            </select>
+          </div>
+        </div>
+        <div id="hosts" class="hosts"></div>
+      </section>
+
+      <section class="card">
+        <p class="eyebrow">On-demand service</p>
+        <h2>Create a VM</h2>
+        <form id="vmForm" class="form">
+          <label>VM name<input name="name" required maxlength="80" placeholder="lab-server-01"></label>
+          <label id="tenantSelectBox" hidden>Tenant<select name="tenantId" id="tenantSelect"></select></label>
+          <div class="pair">
+            <label>vCPU<input name="vcpu" type="number" min="1" step="1" value="2" required></label>
+            <label>RAM (GB)<input name="ramGb" type="number" min="1" step="1" value="4" required></label>
+          </div>
+          <label>OS image<select name="image" id="imageSelect"></select></label>
+          <button class="primary" type="submit">Create VM →</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card tableCard">
+      <div class="sectionHead">
+        <div><p class="eyebrow">Virtual machines</p><h2>Fleet</h2></div>
+        <span id="vmSummary" class="tag"></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>NAME / IMAGE</th><th>TENANT</th><th>SIZE</th><th>HOST</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+          <tbody id="vms"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid lower">
+      <section class="card">
+        <p class="eyebrow">Measured service</p>
+        <h2>Billing</h2>
+        <label id="billTenantBox" hidden>Tenant<select id="billTenant"></select></label>
+        <div id="bill"></div>
+      </section>
+      <section class="card">
+        <p class="eyebrow">Audit trail</p>
+        <h2>Recent events</h2>
+        <div id="events"></div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<p id="notice" class="notice" hidden></p>
+<script src="/app.js"></script>
+</body>
+</html>

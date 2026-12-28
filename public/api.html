@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>API · NimbusLab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">☁</span><div><strong>NimbusLab</strong><small>Mini IaaS console</small></div></a>
+    <nav class="links">
+      <a href="/">Home</a>
+      <a href="/console.html">Console</a>
+      <a href="/api.html" class="on hideSmall">API</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow reveal">REST API</p>
+  <h1 class="reveal">Every console action is one call.</h1>
+  <p class="reveal">Log in to get a bearer token, then send it as <code>Authorization: Bearer &lt;token&gt;</code>. Admin-only endpoints are marked <strong>admin</strong>. IDs are numeric. Errors return <code>{ "error": "reason" }</code> with an HTTP error status.</p>
+
+  <section class="card reveal" style="margin-top:1.5rem;overflow:auto">
+    <table style="min-width:640px">
+      <thead><tr><th>METHOD</th><th>ENDPOINT</th><th>PURPOSE</th></tr></thead>
+      <tbody>
+        <tr><td><span class="method GET">GET</span></td><td><code>/health</code></td><td>Database-backed health check with roll number, problem and commit</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td><code>/api/register</code></td><td>Create a tenant and its first user: <code>email</code>, <code>password</code>, <code>tenantName</code></td></tr>
+        <tr><td><span class="method POST">POST</span></td><td><code>/api/login</code></td><td>Log in: <code>email</code>, <code>password</code></td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/me</code></td><td>Current user</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/config</code></td><td>Catalogue, rates, capacity, placement policy</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/hosts</code></td><td>Capacity and live used and free resources for all hosts</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/vms</code></td><td>Own VMs, or all VMs for admin</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td><code>/api/vms</code></td><td>Create and start: <code>name</code>, <code>vcpu</code>, <code>ramGb</code>, <code>image</code>, plus <code>tenantId</code> for admin</td></tr>
+        <tr><td><span class="method PATCH">PATCH</span></td><td><code>/api/vms/:id</code></td><td><code>action</code>: <code>start</code>, <code>stop</code>, <code>terminate</code>, or admin-only <code>migrate</code> with <code>targetHostId</code></td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/tenants/:id/bill</code></td><td>Event-based bill, tenant-owned or admin</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/events</code></td><td>Recent events, tenant-owned or all for admin</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/tenants</code></td><td>Tenant list (admin)</td></tr>
+        <tr><td><span class="method PATCH">PATCH</span></td><td><code>/api/settings/placement</code></td><td>Set <code>policy</code> to <code>best-fit</code> or <code>first-fit</code> (admin)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <h2 class="reveal" style="margin-top:2.5rem">Try it</h2>
+  <pre class="reveal">curl -s -X POST https://&lt;your-render-url&gt;/api/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"you@college.edu","password":"your-password"}'
+
+curl -s -X POST https://&lt;your-render-url&gt;/api/vms \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"lab-01","vcpu":2,"ramGb":4,"image":"Ubuntu 24.04"}'</pre>
+</main>
+
+<footer>
+  <div class="wrap">Full setup notes are in the repository README. <a href="/console.html">Open the console →</a></div>
+</footer>
+<script src="/home.js"></script>
+</body>
+</html>
