@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pool, initialize, transaction } from './db.js';
 import { hashPassword, verifyPassword, tokenFor, requireUser, requireAdmin, seedAdmin } from './auth.js';
 import { config, cpuCapacity } from './config.js';
@@ -6,16 +8,15 @@ import { HttpError, hostView, placement, billFromEvents } from './domain.js';
 
 const app = express();
 app.use(express.json({ limit: '20kb' }));
-app.use(express.static('public'));
+app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), 'public')));
 const route = fn => (req,res,next) => Promise.resolve(fn(req,res)).catch(next);
 const bad = (condition, message) => { if (condition) throw new HttpError(400, message); };
 const positive = (value, label) => { const n = Number(value); bad(!Number.isSafeInteger(n) || n < 1, `${label} must be a positive integer`); return n; };
 async function state(db) {
-  const [hosts, vms, setting] = await Promise.all([
-    db.query('SELECT id,name FROM hosts ORDER BY id'),
-    db.query("SELECT id,host_id,vcpu,ram_gb,status FROM vms WHERE status='Running'"),
-    db.query("SELECT value FROM settings WHERE key='placement'")
-  ]);
+  // Sequential on purpose: a transaction client runs one query at a time.
+  const hosts = await db.query('SELECT id,name FROM hosts ORDER BY id');
+  const vms = await db.query("SELECT id,host_id,vcpu,ram_gb,status FROM vms WHERE status='Running'");
+  const setting = await db.query("SELECT value FROM settings WHERE key='placement'");
   return { hosts: hostView(hosts.rows, vms.rows), policy: setting.rows[0].value };
 }
 function visible(req, vm) { if (req.user.role !== 'admin' && Number(req.user.tenant_id) !== Number(vm.tenant_id)) throw new HttpError(403, 'This VM belongs to another tenant'); }
