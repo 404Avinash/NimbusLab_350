@@ -1,1 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="590" viewBox="0 0 1100 590"><rect width="1100" height="590" fill="#f4f7fb"/><text x="70" y="80" font-family="Arial" font-size="34" font-weight="bold" fill="#16243a">NimbusLab architecture</text><text x="70" y="115" font-family="Arial" font-size="17" fill="#718095">A stateless web app backed by durable cloud data</text><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3 z" fill="#4c83d7"/></marker></defs><rect x="70" y="180" width="245" height="210" rx="18" fill="white" stroke="#dce5f0" stroke-width="2"/><text x="100" y="225" font-family="Arial" font-size="22" font-weight="bold" fill="#172741">Browser</text><text x="100" y="260" font-family="Arial" font-size="16" fill="#718095">Tenant / admin UI</text><text x="100" y="290" font-family="Arial" font-size="16" fill="#718095">HTML · CSS · JS</text><text x="100" y="350" font-family="Arial" font-size="15" fill="#3373d1">Client</text><rect x="425" y="180" width="245" height="210" rx="18" fill="white" stroke="#dce5f0" stroke-width="2"/><text x="455" y="225" font-family="Arial" font-size="22" font-weight="bold" fill="#172741">Render Free</text><text x="455" y="260" font-family="Arial" font-size="16" fill="#718095">Node / Express API</text><text x="455" y="290" font-family="Arial" font-size="16" fill="#718095">Scheduler · billing · auth</text><text x="455" y="350" font-family="Arial" font-size="15" fill="#3373d1">PaaS · stateless</text><rect x="780" y="180" width="245" height="210" rx="18" fill="white" stroke="#dce5f0" stroke-width="2"/><text x="810" y="225" font-family="Arial" font-size="22" font-weight="bold" fill="#172741">Neon Free</text><text x="810" y="260" font-family="Arial" font-size="16" fill="#718095">PostgreSQL</text><text x="810" y="290" font-family="Arial" font-size="16" fill="#718095">VMs · hosts · events</text><text x="810" y="350" font-family="Arial" font-size="15" fill="#3373d1">PaaS · persistent</text><path d="M320 285 L415 285" stroke="#4c83d7" stroke-width="3" marker-end="url(#arrow)"/><path d="M675 285 L770 285" stroke="#4c83d7" stroke-width="3" marker-end="url(#arrow)"/><text x="335" y="268" font-family="Arial" font-size="13" fill="#718095">HTTPS</text><text x="688" y="268" font-family="Arial" font-size="13" fill="#718095">TLS SQL</text><rect x="70" y="445" width="955" height="75" rx="14" fill="#e7f0fd"/><text x="95" y="478" font-family="Arial" font-size="17" font-weight="bold" fill="#235ba8">Simulated IaaS service</text><text x="95" y="503" font-family="Arial" font-size="15" fill="#436585">Four physical hosts · placement policies · VM lifecycle · event metering</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="700" viewBox="0 0 1100 700">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3 z" fill="#0b4f8a"/></marker>
+  </defs>
+  <rect width="1100" height="700" fill="#f4f7fb"/>
+  <text x="60" y="70" font-family="Arial" font-size="34" font-weight="bold" fill="#16243a">NimbusLab architecture</text>
+  <text x="60" y="104" font-family="Arial" font-size="17" fill="#5b6b82">One stateless web service on Render, durable data in Neon, and a simulated IaaS inside the API</text>
+
+  <!-- Layer 1: browser -->
+  <rect x="60" y="140" width="290" height="250" rx="18" fill="white" stroke="#c9dbee" stroke-width="2"/>
+  <text x="90" y="182" font-family="Arial" font-size="22" font-weight="bold" fill="#16243a">Browser</text>
+  <text x="90" y="216" font-family="Arial" font-size="15" fill="#5b6b82">Tenant and admin console</text>
+  <text x="90" y="242" font-family="Arial" font-size="15" fill="#5b6b82">HTML · CSS · JavaScript</text>
+  <text x="90" y="268" font-family="Arial" font-size="15" fill="#5b6b82">Dashboard, Insights page,</text>
+  <text x="90" y="290" font-family="Arial" font-size="15" fill="#5b6b82">heatmap, motion graphics</text>
+  <text x="90" y="350" font-family="Arial" font-size="15" font-weight="bold" fill="#0b4f8a">Client · SaaS</text>
+
+  <!-- Layer 2: Render -->
+  <rect x="405" y="140" width="290" height="250" rx="18" fill="white" stroke="#c9dbee" stroke-width="2"/>
+  <text x="435" y="182" font-family="Arial" font-size="22" font-weight="bold" fill="#16243a">Render Free</text>
+  <text x="435" y="216" font-family="Arial" font-size="15" fill="#5b6b82">Node.js + Express</text>
+  <text x="435" y="242" font-family="Arial" font-size="15" fill="#5b6b82">Serves the UI, /api/* and /health</text>
+  <text x="435" y="268" font-family="Arial" font-size="15" fill="#5b6b82">Auth, placement, lifecycle, billing</text>
+  <text x="435" y="290" font-family="Arial" font-size="15" fill="#5b6b82">Heatmap, consolidation, scaling</text>
+  <text x="435" y="350" font-family="Arial" font-size="15" font-weight="bold" fill="#0b4f8a">Backend · PaaS · stateless</text>
+
+  <!-- Layer 3: Neon -->
+  <rect x="750" y="140" width="290" height="250" rx="18" fill="white" stroke="#c9dbee" stroke-width="2"/>
+  <text x="780" y="182" font-family="Arial" font-size="22" font-weight="bold" fill="#16243a">Neon Free</text>
+  <text x="780" y="216" font-family="Arial" font-size="15" fill="#5b6b82">PostgreSQL 17, Singapore</text>
+  <text x="780" y="242" font-family="Arial" font-size="15" fill="#5b6b82">tenants, users, hosts, vms</text>
+  <text x="780" y="268" font-family="Arial" font-size="15" fill="#5b6b82">events, scaling_groups, settings</text>
+  <text x="780" y="290" font-family="Arial" font-size="15" fill="#5b6b82">Schema applied at startup</text>
+  <text x="780" y="350" font-family="Arial" font-size="15" font-weight="bold" fill="#0b4f8a">Database · PaaS · persistent</text>
+
+  <!-- Connections -->
+  <path d="M350 265 L400 265" stroke="#0b4f8a" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M695 265 L745 265" stroke="#0b4f8a" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="352" y="252" font-family="Arial" font-size="12" fill="#5b6b82">HTTPS</text>
+  <text x="697" y="252" font-family="Arial" font-size="12" fill="#5b6b82">TLS SQL</text>
+  <path d="M550 390 L550 430" stroke="#0b4f8a" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <text x="562" y="418" font-family="Arial" font-size="12" fill="#5b6b82">placement calls in-process</text>
+
+  <!-- Layer 4: simulated IaaS -->
+  <rect x="60" y="440" width="980" height="165" rx="18" fill="#e7f0fd"/>
+  <text x="90" y="478" font-family="Arial" font-size="19" font-weight="bold" fill="#0b4f8a">Simulated IaaS · IaaS model (the product itself)</text>
+  <rect x="90" y="495" width="190" height="82" rx="12" fill="white" stroke="#9ec3ea"/>
+  <text x="108" y="522" font-family="Arial" font-size="15" font-weight="bold" fill="#16243a">Host 1</text>
+  <text x="108" y="544" font-family="Arial" font-size="12" fill="#5b6b82">16 cores · 32 GB</text>
+  <text x="108" y="562" font-family="Arial" font-size="12" fill="#5b6b82">24 vCPU at 1.5x, RAM fixed</text>
+  <rect x="300" y="495" width="190" height="82" rx="12" fill="white" stroke="#9ec3ea"/>
+  <text x="318" y="522" font-family="Arial" font-size="15" font-weight="bold" fill="#16243a">Host 2</text>
+  <text x="318" y="544" font-family="Arial" font-size="12" fill="#5b6b82">16 cores · 32 GB</text>
+  <text x="318" y="562" font-family="Arial" font-size="12" fill="#5b6b82">24 vCPU at 1.5x, RAM fixed</text>
+  <rect x="510" y="495" width="190" height="82" rx="12" fill="white" stroke="#9ec3ea"/>
+  <text x="528" y="522" font-family="Arial" font-size="15" font-weight="bold" fill="#16243a">Host 3</text>
+  <text x="528" y="544" font-family="Arial" font-size="12" fill="#5b6b82">16 cores · 32 GB</text>
+  <text x="528" y="562" font-family="Arial" font-size="12" fill="#5b6b82">24 vCPU at 1.5x, RAM fixed</text>
+  <rect x="720" y="495" width="190" height="82" rx="12" fill="white" stroke="#9ec3ea"/>
+  <text x="738" y="522" font-family="Arial" font-size="15" font-weight="bold" fill="#16243a">Host 4</text>
+  <text x="738" y="544" font-family="Arial" font-size="12" fill="#5b6b82">16 cores · 32 GB</text>
+  <text x="738" y="562" font-family="Arial" font-size="12" fill="#5b6b82">24 vCPU at 1.5x, RAM fixed</text>
+  <text x="90" y="598" font-family="Arial" font-size="13" fill="#16243a">Best-Fit by default, First-Fit by admin switch · live migration needs room on the target · stopped VMs keep their host and reserve nothing</text>
+
+  <!-- Footer: code and cost -->
+  <rect x="60" y="625" width="480" height="52" rx="14" fill="white" stroke="#c9dbee"/>
+  <text x="84" y="650" font-family="Arial" font-size="14" font-weight="bold" fill="#16243a">Code · GitHub public repository</text>
+  <text x="84" y="666" font-family="Arial" font-size="12" fill="#5b6b82">Source-controlled delivery, redeployed from main</text>
+  <rect x="560" y="625" width="480" height="52" rx="14" fill="white" stroke="#c9dbee"/>
+  <text x="584" y="650" font-family="Arial" font-size="14" font-weight="bold" fill="#16243a">Cost · zero</text>
+  <text x="584" y="666" font-family="Arial" font-size="12" fill="#5b6b82">Render Free and Neon Free only · no card · no paid plan</text>
+</svg>

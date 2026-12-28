@@ -16,6 +16,18 @@ See [`architecture.svg`](./architecture.svg) and [`architecture.png`](./architec
 
 Host placement, restart, and migration use a Postgres transaction with an advisory lock. This serializes resource decisions across API instances. Billing reconstructs each Running interval from `started`, `stopped`, and `terminated` events; migration does not change the meter. Stopped VMs keep their assigned host but reserve no resources. If a restart cannot fit there, the scheduler selects another host.
 
+### Service and deployment model per layer
+
+| Layer | Where it runs | Service model | Why |
+|---|---|---|---|
+| Frontend (UI) | Static files and the browser app, served by the Render web service | SaaS, used through a browser | Tenants and admins only need a browser. Served from the same origin as the API, so there is no CORS setup. |
+| Backend (API) | Render Free web service, Node.js and Express | PaaS | Render builds from the repo and runs `npm start`. The service is stateless, so it can restart or scale out without losing data. |
+| Database | Neon Free, PostgreSQL 17 in Singapore | PaaS (managed database) | Neon handles backups, the connection string and the server. All durable state lives here: tenants, users, hosts, VMs, events and scaling groups. |
+| Simulated infrastructure | Inside the API, four hosts in `config.js` | IaaS (this is what the product simulates) | Hosts, placement, migration and metering are simulated as data, as the problem asks. No real VMs are created. |
+| Code | Public GitHub repository | SaaS (Git hosting) | Source control, and the trigger for Render's deploys from `main`. |
+
+Deployment is one push to `main`, which Render builds and runs. Set `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ROLL_NO` and `GIT_COMMIT` in Render, as listed in `.env.example`.
+
 ## Proof of zero cost
 
 Render Free for the web service and Neon Free for Postgres. Enter no card and start no paid plan. Check current free tier terms before signing up.
@@ -78,10 +90,10 @@ Run `npm test` for the placement and billing tests.
 
 ## Important links
 
-- Live demo: [add after deployment]
-- Health: [add after deployment]
-- GitHub repository: [add after publishing]
-- Demo video: [add after recording]
+- Live demo: https://nimbuslab-4oz4.onrender.com
+- Health: https://nimbuslab-4oz4.onrender.com/health
+- GitHub repository: https://github.com/404Avinash/NimbusLab_350
+- Demo video: not yet recorded. The recording script is in [`docs/demo`](./docs/demo).
 
 ## Declaration
 
