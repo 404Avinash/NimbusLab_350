@@ -11,7 +11,9 @@ import { resolve } from 'node:path';
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const OUT = resolve(process.argv[2] || 'nimbuslab-demo.mp4');
 const FRAMES = resolve(process.env.FRAME_DIR || '/tmp/nimbus-frames');
-const pause = ms => new Promise(r => setTimeout(r, ms));
+// SLOW stretches every pause so the walkthrough lasts about 2.5 minutes, the length the brief asks for.
+const SLOW = Number(process.env.SLOW || 2.5);
+const pause = ms => new Promise(r => setTimeout(r, ms * SLOW));
 rmSync(FRAMES, { recursive: true, force: true });
 mkdirSync(FRAMES, { recursive: true });
 
