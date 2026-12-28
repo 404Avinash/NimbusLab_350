@@ -2,7 +2,7 @@
 
 ## Project overview
 
-**Project:** NimbusLab · **Name:** MG · **Roll number:** 2500320100350 · **Problem:** 1
+**Project:** NimbusLab · **Name:** Avinash Jha · **Roll number:** 2500320100350 · **Problem:** 1
 
 Simulated IaaS console for placing lab VMs, managing their lifecycle, and billing tenants.
 
