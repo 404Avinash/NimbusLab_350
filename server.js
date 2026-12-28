@@ -5,6 +5,7 @@ import { pool, initialize, transaction } from './db.js';
 import { hashPassword, verifyPassword, tokenFor, requireUser, requireAdmin, seedAdmin } from './auth.js';
 import { config, cpuCapacity } from './config.js';
 import { HttpError, hostView, placement, billFromEvents, consolidationPlan, utilisationHeatmap, scalingDecision } from './domain.js';
+import { seedDemo } from './scripts/seed-demo.js';
 
 const app = express();
 app.use(express.json({ limit: '20kb' }));
@@ -222,4 +223,14 @@ app.use((error,req,res,next) => {
 });
 if (!process.env.DATABASE_URL || !process.env.SESSION_SECRET) throw new Error('Set DATABASE_URL and SESSION_SECRET');
 await initialize(); await seedAdmin();
+// Optional demo data for the live site. Set DEMO_SEED=1 (and DEMO_PASSWORD) to seed once;
+// the seed does nothing when the demo tenants already exist, so restarts are safe.
+if (process.env.DEMO_SEED === '1') {
+  try {
+    const result = await seedDemo({ password: process.env.DEMO_PASSWORD });
+    console.log(result.seeded ? `Demo data seeded: ${result.vms} VMs` : `Demo data skipped: ${result.reason}`);
+  } catch (error) {
+    console.error(`Demo seed failed: ${error.message}`);
+  }
+}
 app.listen(process.env.PORT || 3000, () => console.log(`NimbusLab listening on ${process.env.PORT || 3000}`));

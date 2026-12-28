@@ -3,9 +3,12 @@
 // spread over the last 24 hours (which drive billing and the heatmap), per-VM
 // CPU load, and one auto-scaling group ready to scale out.
 //
-// Usage (after DATABASE_URL is set):
-//   DEMO_PASSWORD='at-least-10-chars' node scripts/seed-demo.js
-// Safe to run twice: it does nothing if the demo tenants already exist.
+// Two ways to run it:
+//   1. On the server at startup, when DEMO_SEED=1 and DEMO_PASSWORD are set (see server.js).
+//   2. From a terminal: DATABASE_URL=... DEMO_PASSWORD='at-least-10-chars' npm run seed:demo
+// Safe to run again: it does nothing if the demo tenants already exist.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pool, initialize } from '../db.js';
 import { hashPassword } from '../auth.js';
 import { hostView, placement } from '../domain.js';
@@ -31,17 +34,12 @@ const DEMO_TENANTS = [
 const HOUR = 3600000;
 const hoursAgo = (now, h) => new Date(now.getTime() - h * HOUR);
 
-async function main() {
-  const password = process.env.DEMO_PASSWORD;
-  if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL first');
-  if (!password || password.length < 10) throw new Error('Set DEMO_PASSWORD (at least 10 characters) for the demo tenant logins');
+// Inserts the demo data in one transaction. Requires the schema to exist (initialize()).
+export async function seedDemo({ password }) {
+  if (!password || password.length < 10) throw new Error('DEMO_PASSWORD must be at least 10 characters');
 
-  await initialize();
   const existing = await pool.query('SELECT 1 FROM tenants WHERE name = $1', [DEMO_TENANTS[0].name]);
-  if (existing.rows.length) {
-    console.log('Demo data is already present. Nothing to do.');
-    return;
-  }
+  if (existing.rows.length) return { seeded: false, reason: 'demo data is already present' };
 
   const now = new Date();
   const passwordHash = hashPassword(password);
@@ -65,13 +63,11 @@ async function main() {
         try {
           host = placement(hostsNow(), vcpu, ram, 'best-fit');
         } catch {
-          console.log(`Skipped ${name}: no host has room right now`);
-          continue;
+          continue; // no host has room right now; skip this demo VM
         }
-        const createdAt = hoursAgo(now, 20 + index);
         const row = (await client.query(
           "INSERT INTO vms(name,tenant_id,vcpu,ram_gb,image,host_id,status,cpu_percent,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
-          [name, tenant.id, vcpu, ram, image, host.id, stopped ? 'Stopped' : 'Running', stopped ? 0 : 20 + ((index * 37) % 70), createdAt]
+          [name, tenant.id, vcpu, ram, image, host.id, stopped ? 'Stopped' : 'Running', stopped ? 0 : 20 + ((index * 37) % 70), hoursAgo(now, 20 + index)]
         )).rows[0];
         if (!stopped) active.push({ id: row.id, host_id: host.id, vcpu, ram_gb: ram });
         created.push({ id: row.id, tenant: tenant.id, name, host: host.id, vcpu, ram, stopped, index });
@@ -102,17 +98,15 @@ async function main() {
     }
 
     // One auto-scaling group for the Python Lab, with a busy member so Evaluate scales it out.
-    const pythonTenant = created.find(v => v.name === 'py-lab-01').tenant;
     const busy = created.find(v => v.name === 'py-lab-01');
     const group = (await client.query(
       "INSERT INTO scaling_groups(name,tenant_id,vcpu,ram_gb,image,threshold,max_size) VALUES('py-autoscale',$1,2,4,'Ubuntu 24.04',70,4) RETURNING id",
-      [pythonTenant]
+      [busy.tenant]
     )).rows[0];
     await client.query('UPDATE vms SET group_id=$2, cpu_percent=92 WHERE id=$1', [busy.id, group.id]);
 
     await client.query('COMMIT');
-    console.log(`Seeded ${DEMO_TENANTS.length} demo tenants, ${created.length} VMs and their 24-hour history.`);
-    console.log('Demo tenant logins: demo-python@nimbuslab.dev, demo-cloud@nimbuslab.dev, demo-group7@nimbuslab.dev (password from DEMO_PASSWORD).');
+    return { seeded: true, tenants: DEMO_TENANTS.length, vms: created.length };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -121,6 +115,16 @@ async function main() {
   }
 }
 
-main()
-  .catch(error => { console.error(error.message); process.exitCode = 1; })
-  .finally(() => pool.end());
+// Terminal entry point: npm run seed:demo
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  (async () => {
+    if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL first');
+    await initialize();
+    const result = await seedDemo({ password: process.env.DEMO_PASSWORD });
+    console.log(result.seeded
+      ? `Seeded ${result.tenants} demo tenants and ${result.vms} VMs with their 24-hour history.`
+      : `Nothing to do: ${result.reason}.`);
+  })()
+    .catch(error => { console.error(error.message); process.exitCode = 1; })
+    .finally(() => pool.end());
+}
