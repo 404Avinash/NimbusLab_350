@@ -2,7 +2,7 @@
 
 ## Project overview
 
-**Project:** NimbusLab · **Name:** [your name] · **Roll number:** [your roll number] · **Problem:** 1
+**Project:** NimbusLab · **Name:** MG · **Roll number:** [your roll number] · **Problem:** 1
 
 Simulated IaaS console for placing lab VMs, managing their lifecycle, and billing tenants.
 
