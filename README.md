@@ -54,6 +54,19 @@ All `/api` endpoints except registration and login require `Authorization: Beare
 | GET | `/api/events` | Recent events, tenant-owned or all for admin |
 | GET | `/api/tenants` | Tenant list, **admin** |
 | PATCH | `/api/settings/placement` | Set `policy` to `best-fit` or `first-fit`, **admin** |
+| PATCH | `/api/vms/:id` | `action: "load"` with `cpuPercent` (0 to 100) sets a running VM's simulated CPU load |
+| POST | `/api/consolidate` | Bonus: pack VMs onto fewer hosts and power off empty hosts. Body `{ "dryRun": true }` previews, **admin** |
+| GET | `/api/heatmap?hours=24` | Bonus: host utilisation per hour, rebuilt from the event log (1 to 168 hours) |
+| GET | `/api/groups` | Bonus: auto-scaling groups (own, or all for admin) |
+| POST | `/api/groups` | Bonus: create a group with `name`, `vcpu`, `ramGb`, `image`, `threshold` (CPU %), `maxSize` (max 20), plus `tenantId` for admin. Starts one VM from the template |
+| POST | `/api/groups/:id/evaluate` | Bonus: if the group's average CPU is above its threshold and it is under `maxSize`, add one VM from the template. Returns the decision |
+
+## Bonus features
+
+- **Consolidation.** The Hosts card has a Consolidate button (admin). Hosts are emptied from least-loaded upward, and a host is emptied only if all of its VMs fit on hosts that already run work. Emptied hosts are marked powered off, and the response reports the estimated watts saved using `hostPowerWatts` in `config.js`. Placement or migration onto a powered-off host powers it back on.
+- **Utilisation heatmap.** Shows each host's vCPU use per hour for the last 24 hours. It is rebuilt from the event log, so it survives restarts.
+- **Auto-scaling group.** Create a group with a CPU threshold and a maximum size. The average CPU of its running VMs comes from each VM's simulated load (set with `action: "load"`). Pressing Evaluate, or posting to `/api/groups/:id/evaluate` from any timer, adds one VM when the average is above the threshold. Scale-in is not implemented.
+- **AI bonus** is not implemented.
 
 Run `npm test` for the placement and billing tests.
 

@@ -71,6 +71,10 @@
             </select>
           </div>
         </div>
+        <div id="consolidateBox" class="sectionHead" hidden>
+          <span class="hostDetail" id="consolidateNote">Pack VMs onto fewer hosts and power off the empty ones.</span>
+          <button id="consolidate" class="quiet" type="button">Consolidate hosts</button>
+        </div>
         <div id="hosts" class="hosts"></div>
       </section>
 
@@ -116,6 +120,38 @@
         <div id="events"></div>
       </section>
     </div>
+
+    <section class="card tableCard">
+      <div class="sectionHead">
+        <div><p class="eyebrow">Bonus · Innovation</p><h2>Utilisation heatmap</h2></div>
+        <span id="heatSummary" class="tag"></span>
+      </div>
+      <p class="hostDetail">Each cell is the share of a host's vCPU capacity used in that hour, rebuilt from the event log.</p>
+      <div class="scroll"><div id="heatmap"></div></div>
+    </section>
+
+    <section class="card tableCard">
+      <div class="sectionHead">
+        <div><p class="eyebrow">Bonus · Auto-scaling</p><h2>Scaling groups</h2></div>
+      </div>
+      <div class="grid lower">
+        <form id="groupForm" class="form">
+          <label>Group name<input name="name" required maxlength="60" placeholder="web-tier"></label>
+          <div class="pair">
+            <label>vCPU per VM<input name="vcpu" type="number" min="1" step="1" value="2" required></label>
+            <label>RAM per VM (GB)<input name="ramGb" type="number" min="1" step="1" value="4" required></label>
+          </div>
+          <div class="pair">
+            <label>Scale out above avg CPU %<input name="threshold" type="number" min="1" max="100" step="1" value="70" required></label>
+            <label>Max VMs<input name="maxSize" type="number" min="1" max="20" step="1" value="3" required></label>
+          </div>
+          <label>OS image<select name="image" id="groupImage"></select></label>
+          <label id="groupTenantBox" hidden>Tenant<select name="tenantId" id="groupTenant"></select></label>
+          <button class="primary" type="submit">Create group →</button>
+        </form>
+        <div id="groups"></div>
+      </div>
+    </section>
   </section>
 </main>
 

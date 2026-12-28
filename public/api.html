@@ -40,6 +40,11 @@
         <tr><td><span class="method GET">GET</span></td><td><code>/api/events</code></td><td>Recent events, tenant-owned or all for admin</td></tr>
         <tr><td><span class="method GET">GET</span></td><td><code>/api/tenants</code></td><td>Tenant list (admin)</td></tr>
         <tr><td><span class="method PATCH">PATCH</span></td><td><code>/api/settings/placement</code></td><td>Set <code>policy</code> to <code>best-fit</code> or <code>first-fit</code> (admin)</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td><code>/api/consolidate</code></td><td>Bonus: pack VMs onto fewer hosts and power off empty ones. <code>{"dryRun": true}</code> previews (admin)</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/heatmap?hours=24</code></td><td>Bonus: host utilisation per hour from the event log</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td><code>/api/groups</code></td><td>Bonus: auto-scaling groups</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td><code>/api/groups</code></td><td>Bonus: create a group: <code>name</code>, <code>vcpu</code>, <code>ramGb</code>, <code>image</code>, <code>threshold</code>, <code>maxSize</code></td></tr>
+        <tr><td><span class="method POST">POST</span></td><td><code>/api/groups/:id/evaluate</code></td><td>Bonus: add one VM from the template if average CPU is above the threshold</td></tr>
       </tbody>
     </table>
   </section>
